@@ -160,17 +160,26 @@ main.shell {
   width: 310px;
 }
 .date {
+  width: max-content;
+  white-space: nowrap;
   gap: 8px;
   font-weight: 550;
   font-size: 15px;
 }
 .date svg {
+  flex-shrink: 0;
   width: 17px;
 }
 .hero h1 {
+  width: max-content;
+  white-space: nowrap;
   font-size: 52px;
   letter-spacing: -2.6px;
   margin: 5px 0 19px;
+}
+.hero h1 .calendarTitle {
+  font-size: min(0.78em, 9.5vw);
+  letter-spacing: -0.045em;
 }
 .hero .spread {
   font-size: 14px;
@@ -683,7 +692,6 @@ form button[aria-pressed="true"] {
     font-size: 12px;
   }
   .date {
-    white-space: nowrap;
     gap: 4px;
   }
   .hero .meter {

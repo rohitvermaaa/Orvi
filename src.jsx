@@ -622,13 +622,17 @@ function App({ initial, account, remember, profile }) {
                   {fmt(day, { weekday: "long", month: "long", day: "numeric" })}
                 </div>
                 <h1>
-                  {day === now
-                    ? "Today"
-                    : day === add(now, -1)
-                      ? "Yesterday"
-                      : day === add(now, 1)
-                        ? "Tomorrow"
-                        : fmt(day, { month: "long", day: "numeric" })}
+                  {day === now ? (
+                    "Today"
+                  ) : day === add(now, -1) ? (
+                    "Yesterday"
+                  ) : day === add(now, 1) ? (
+                    "Tomorrow"
+                  ) : (
+                    <span className="calendarTitle">
+                      {fmt(day, { month: "long", day: "numeric" })}
+                    </span>
+                  )}
                 </h1>
                 {!habits.length ? (
                   <span>Start with one small habit.</span>
