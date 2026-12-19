@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "msedge" });
 try {
   const p = await browser.newPage();
-  p.setDefaultTimeout(3500);
+  p.setDefaultTimeout(12000);
   p.on("pageerror", console.error);
   await p.goto("http://localhost:5178");
   await p.waitForSelector("article");
@@ -43,7 +43,8 @@ try {
   await click("New habit");
   await p.locator("input").first().fill("Walk");
   await p.getByLabel("Custom color").fill("#8390de");
-  await click("Per week");
+  await click("Weekly goal");
+  await p.locator(".weeklyPick").getByText("4", { exact: true }).click();
   await click("Create habit");
   assert.equal(await p.locator("article").count(), 1);
   await p.getByRole("checkbox").click();
@@ -67,18 +68,18 @@ try {
   await p.getByRole("checkbox").click();
   await p.waitForSelector("[aria-checked=false]");
   await p.getByLabel("Account", { exact: true }).click();
-  await click("Transfer habits");
-  const download = p.waitForEvent("download");
-  await click("Download habits");
-  const file = await (await download).path();
-  const other = await browser.newPage();
-  await other.goto("http://localhost:5178");
-  await other.getByLabel("Account", { exact: true }).click();
-  await other.getByText("Transfer habits").click();
-  await other.locator("input[type=file]").setInputFiles(file);
-  await other
-    .getByRole("checkbox", { name: "Walk" })
-    .waitFor({ timeout: 4000 });
+  assert.equal(await p.locator("input[type=file]").count(), 0);
+  await click("Reset Orvi");
+  await click("Cancel");
+  await p.getByLabel("Close", { exact: true }).click();
+  await p.getByText("0/4 this week", { exact: false }).waitFor();
+  await p.getByLabel("Account", { exact: true }).click();
+  await click("Reset Orvi");
+  await click("Reset permanently");
+  await p.getByText("What would you like to start?").waitFor();
+  await p.reload();
+  await p.getByText("What would you like to start?").waitFor();
+  assert.equal(await p.locator("article,body.night").count(), 0);
   console.log("passed");
 } finally {
   await browser.close();

@@ -32,8 +32,7 @@ export function weekInfo(h, s) {
     (x) => schedule(h, x) === rule && eligible(h, x),
   );
   const done = slots.filter((x) => h.log.includes(x)).length;
-  const goal =
-    rule?.mode === "flex" ? Math.min(rule.count, slots.length) : slots.length;
+  const goal = rule?.mode === "flex" ? rule.count : slots.length;
   return { slots, done, goal };
 }
 export function due(h, s) {
@@ -49,20 +48,23 @@ export function stats(h, dates) {
     goal = 0;
   for (const s of dates) {
     if (!eligible(h, s)) continue;
-    if (h.log.includes(s)) {
-      done++;
+    const checked = h.log.includes(s);
+    if (schedule(h, s).mode !== "flex") {
       goal++;
+      if (checked) done++;
       continue;
     }
-    if (schedule(h, s).mode === "flex") {
-      const w = weekInfo(h, s);
-      if (
-        w.slots.filter((x) => x > s && !h.log.includes(x)).length >=
-        w.goal - w.done
-      )
-        continue;
+    const w = weekInfo(h, s);
+    const hits = w.slots.filter((x) => h.log.includes(x));
+    const remaining = Math.max(0, w.goal - hits.length);
+    const open = w.slots.filter((x) => !h.log.includes(x));
+    if (hits.slice(0, w.goal).includes(s)) {
+      done++;
+      goal++;
     }
-    goal++;
+    if (remaining && open.slice(-remaining).includes(s)) goal++;
+    // A late start never converts a smaller count into a completed week.
+    if (s === w.slots.at(-1)) goal += Math.max(0, remaining - open.length);
   }
   return { done, goal };
 }
@@ -135,7 +137,7 @@ export function streak(h, asOf) {
         (s) => s >= start && schedule(h, s)?.mode === "flex",
       );
       const hit = slots.filter((s) => logged.has(s)).length;
-      const target = Math.min(slots.length, schedule(h, slots[0]).count);
+      const target = schedule(h, slots[0]).count;
       record(hit >= target, add(m, 6) < end);
     }
   } else {

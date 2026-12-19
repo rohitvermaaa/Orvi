@@ -109,7 +109,7 @@ const description = (r) =>
   r.mode === "daily"
     ? "Every day"
     : r.mode === "flex"
-      ? r.count + " times a week"
+      ? r.count + (r.count === 1 ? " day a week" : " days a week")
       : days.filter((_, i) => r.days.includes(i)).join(", ");
 const blank = { demo: false, habits: [] };
 const tabs = ["Today", "Calendar", "Progress"];
@@ -184,7 +184,9 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
     const old = rules.at(-1);
     if (!old) rules = [r];
     else if (description(old) !== description(r)) {
-      const from = old.from > now ? old.from : now;
+      const effective =
+        old.mode === "flex" && r.mode === "flex" ? monday(now) : now;
+      const from = old.from > effective ? old.from : effective;
       rules = [...rules.filter((a) => a.from < from), { ...r, from }];
     }
     save({ ...h, name: h.name.trim(), rules });
@@ -267,7 +269,7 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
                 aria-pressed={m === r.mode}
                 onClick={() => update({ mode: m })}
               >
-                {["Every day", "Pick days", "Per week"][i]}
+                {["Every day", "Pick days", "Weekly goal"][i]}
               </button>
             ))}
           </div>
@@ -292,17 +294,25 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
             </div>
           )}
           {r.mode === "flex" && (
-            <label>
-              Days per week
-              <select
-                value={r.count}
-                onChange={(e) => update({ count: +e.target.value })}
-              >
+            <div className="weeklyPick">
+              <b>Days per week</b>
+              <div className="choices">
                 {days.map((_, i) => (
-                  <option key={i}>{i + 1}</option>
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={r.count === i + 1}
+                    onClick={() => update({ count: i + 1 })}
+                  >
+                    {i + 1}
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+              <small>
+                At least {r.count} {r.count === 1 ? "day" : "days"}, any Monday
+                through Sunday. One check-in per date. Extra days are optional.
+              </small>
+            </div>
           )}
           {!habit ? (
             <label>
@@ -318,13 +328,22 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
             </label>
           ) : (
             <small>
-              Schedule changes apply from today. Past check-ins stay saved.
+              {r.mode === "flex" && habit.rules.at(-1).mode === "flex"
+                ? "Count changes apply to this week. Previous weeks stay saved."
+                : "Schedule changes apply from today. Past check-ins stay saved."}
             </small>
           )}
           <details className="reminderEdit" open={!!habit?.reminders?.length}>
-           <summary>Reminders · {h.reminders?.length||'Off'}</summary>
-           <Times values={h.reminders||[]} onChange={reminders=>change({reminders})}/>
-           <small>{remindersOn?'Only on scheduled days until checked off.':'Turn on reminders with the bell on Today to receive alerts.'}</small>
+            <summary>Reminders · {h.reminders?.length || "Off"}</summary>
+            <Times
+              values={h.reminders || []}
+              onChange={(reminders) => change({ reminders })}
+            />
+            <small>
+              {remindersOn
+                ? "Only on scheduled days until checked off."
+                : "Turn on reminders with the bell on Today to receive alerts."}
+            </small>
           </details>
           <button
             className="primary wide"
@@ -361,9 +380,9 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
     </Modal>
   );
 }
-import {Bell as ReminderBell} from "lucide-react"
-import {Times,Cards,useAlerts,Extras} from "./extras.jsx"
-import {metrics} from "./reminders.mjs"
+import { Bell as ReminderBell } from "lucide-react";
+import { Times, Cards, useAlerts, Extras } from "./extras.jsx";
+import { metrics } from "./reminders.mjs";
 import { Session, AccountButton } from "./account.jsx";
 function App({ initial, account, remember, profile }) {
   const [local, set] = useState(initial),
@@ -373,12 +392,18 @@ function App({ initial, account, remember, profile }) {
     [period, view] = useState(0),
     [modal, open] = useState(null),
     [error, warn] = useState(false);
-  useEffect(()=>{
- const show=e=>{if(e.data==="orvi-today"){open(null);pick(today());go(0)}}
- navigator.serviceWorker?.addEventListener('message',show)
- return ()=>navigator.serviceWorker?.removeEventListener('message',show)
- },[])
- const data = account.data || local;
+  useEffect(() => {
+    const show = (e) => {
+      if (e.data === "orvi-today") {
+        open(null);
+        pick(today());
+        go(0);
+      }
+    };
+    navigator.serviceWorker?.addEventListener("message", show);
+    return () => navigator.serviceWorker?.removeEventListener("message", show);
+  }, []);
+  const data = account.data || local;
   const habits = data.habits;
   const options = data.options || {};
   useAppearance(options, modal);
@@ -420,6 +445,28 @@ function App({ initial, account, remember, profile }) {
       .then(() => warn(false))
       .catch(() => warn(true));
   }
+  async function reset() {
+    if (account.user) {
+      if (account.pending || account.cached || !account.reset)
+        throw Error("Wait for sync");
+      await account.reset();
+    } else {
+      const empty = { ...blank, options: { resetId: String(Date.now()) } };
+      const pending = writes.then(() =>
+        Preferences.set({ key: "orvi1", value: JSON.stringify(empty) }),
+      );
+      writes = pending.catch(() => {});
+      await pending;
+      remember(empty);
+      set(empty);
+    }
+    alerts.change(false);
+    warn(false);
+    open(null);
+    view(0);
+    pick(today());
+    go(0);
+  }
   function save(h) {
     const list = data.demo && modal === "new" ? [] : habits;
     commit({
@@ -436,13 +483,16 @@ function App({ initial, account, remember, profile }) {
       : [...h.log, s];
     save({ ...h, log });
   }
-  const alerts=useAlerts(data,now,account.user?.uid||'guest',runs)
-  const cards=metrics(habits,now,runs)
+  const alerts = useAlerts(data, now, account.user?.uid || "guest", runs);
+  const cards = metrics(habits, now, runs);
   const visible = (s) => habits.filter((h) => due(h, s) || h.log.includes(s));
   const count = (s) => visible(s).filter((h) => h.log.includes(s)).length;
   const list = visible(day),
     done = count(day),
     week = range(monday(day), 7);
+  const extras = habits.filter(
+    (h) => schedule(h, day)?.mode === "flex" && !list.includes(h),
+  );
   const monthDays = range(month(day), num(add(shift(day, 1), -1)));
   const summary = (dates) =>
     habits.map((h) => ({ ...h, ...stats(h, dates) })).filter((h) => h.goal);
@@ -531,7 +581,14 @@ function App({ initial, account, remember, profile }) {
             ))}
           </nav>
           <div className="actions">
-            <button className="appearance" aria-label="Reminders and widgets" title="Reminders and widgets" onClick={()=>open('tools')}><ReminderBell/></button>
+            <button
+              className="appearance"
+              aria-label="Reminders and widgets"
+              title="Reminders and widgets"
+              onClick={() => open("tools")}
+            >
+              <ReminderBell />
+            </button>
             <AccountButton account={account} onClick={() => open("account")} />
             <button
               className="appearance"
@@ -574,14 +631,33 @@ function App({ initial, account, remember, profile }) {
                 </h1>
                 <div className="spread">
                   <span>
-                    {done} of {list.length} habits completed
+                    {!list.length && extras.length
+                      ? "Weekly goals met"
+                      : `${done} of ${list.length} habits completed`}
                   </span>
-                  <strong>{percent(done, list.length)}%</strong>
+                  <strong>
+                    {!list.length && extras.length
+                      ? 100
+                      : percent(done, list.length)}
+                    %
+                  </strong>
                 </div>
-                <Meter done={done} goal={list.length} />
+                <Meter
+                  done={done || (!list.length && extras.length ? 1 : 0)}
+                  goal={list.length || 1}
+                />
               </div>
             </div>
-            {day===now&&options.widgets?.length>0&&<Cards cards={cards} selected={options.widgets} act={(i,c)=>{if(i===1&&c.habit)toggle(c.habit,day);else go(2)}}/>}
+            {day === now && options.widgets?.length > 0 && (
+              <Cards
+                cards={cards}
+                selected={options.widgets}
+                act={(i, c) => {
+                  if (i === 1 && c.habit) toggle(c.habit, day);
+                  else go(2);
+                }}
+              />
+            )}
             <div className="layout">
               <div>
                 <section className="panel strip">
@@ -628,7 +704,7 @@ function App({ initial, account, remember, profile }) {
                     {day === now ? "Manage" : "Back to today"}
                   </button>
                 </div>
-                {!list.length && (
+                {!list.length && !extras.length && (
                   <section className="panel empty">
                     <h3>
                       {habits.length
@@ -641,7 +717,7 @@ function App({ initial, account, remember, profile }) {
                     </button>
                   </section>
                 )}
-                {list.map((h) => {
+                {[...list, ...extras].map((h) => {
                   const checked = h.log.includes(day),
                     r = schedule(h, day),
                     w = weekInfo(h, day);
@@ -656,9 +732,19 @@ function App({ initial, account, remember, profile }) {
                         <div>
                           <strong>{h.name}</strong>
                           <small>
-                            {r ? description(r) : "Completed"}
-                            {r?.mode === "flex" &&
-                              " · " + w.done + "/" + w.goal + " this week"}
+                            {r?.mode === "flex"
+                              ? w.done +
+                                "/" +
+                                w.goal +
+                                " this week" +
+                                (extras.includes(h)
+                                  ? " · Optional extra"
+                                  : w.done >= w.goal
+                                    ? " · Goal met"
+                                    : " · Any days")
+                              : r
+                                ? description(r)
+                                : "Completed"}
                           </small>
                         </div>
                       </button>
@@ -794,8 +880,9 @@ function App({ initial, account, remember, profile }) {
               </section>
             ))}
             <p>
-              Totals include the full period. Flexible weekly goals count
-              completed days first, then the last available days of the week.
+              Extra check-ins appear on the calendar. Progress counts up to the
+              weekly goal. Flexible weekly goals count completed days first,
+              then the last available days of the week.
             </p>
           </>
         )}
@@ -814,10 +901,38 @@ function App({ initial, account, remember, profile }) {
           </div>
         )}
       </main>
-      {alerts.alert&&<div className="alertBar spread" role="status"><button onClick={()=>{open(null);go(0);pick(now);alerts.setAlert('')}}><ReminderBell/>{alerts.alert}</button><button aria-label="Dismiss" onClick={()=>alerts.setAlert('')}><X/></button></div>}
-      {modal==='tools'?<Modal close={()=>open(null)}><Extras data={data} alerts={alerts} cards={cards} commit={commit} edit={open} initialTab={0}/></Modal>:modal === "account" ? (
+      {alerts.alert && (
+        <div className="alertBar spread" role="status">
+          <button
+            onClick={() => {
+              open(null);
+              go(0);
+              pick(now);
+              alerts.setAlert("");
+            }}
+          >
+            <ReminderBell />
+            {alerts.alert}
+          </button>
+          <button aria-label="Dismiss" onClick={() => alerts.setAlert("")}>
+            <X />
+          </button>
+        </div>
+      )}
+      {modal === "tools" ? (
         <Modal close={() => open(null)}>
-          {profile({ commit, close: () => open(null) })}
+          <Extras
+            data={data}
+            alerts={alerts}
+            cards={cards}
+            commit={commit}
+            edit={open}
+            initialTab={0}
+          />
+        </Modal>
+      ) : modal === "account" ? (
+        <Modal close={() => open(null)}>
+          {profile({ commit, reset, close: () => open(null) })}
         </Modal>
       ) : modal === "appearance" ? (
         <Modal close={() => open(null)}>
@@ -852,7 +967,8 @@ function App({ initial, account, remember, profile }) {
         </Modal>
       ) : (
         modal && (
-          <Editor remindersOn={alerts.enabled}
+          <Editor
+            remindersOn={alerts.enabled}
             demo={data.demo}
             now={now}
             habit={modal === "new" ? null : modal}

@@ -4,7 +4,10 @@ export default {
   plugins: [
     react(),
     VitePWA({
-      workbox: { importScripts:["/notification-click.js"],globPatterns: ["**/*.{html,css,js,svg,png,woff2}"] },
+      workbox: {
+        importScripts: ["/notification-click.js"],
+        globPatterns: ["**/*.{html,css,js,svg,png,woff2}"],
+      },
       registerType: "autoUpdate",
       manifest: {
         name: "Orvi",

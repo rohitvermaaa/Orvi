@@ -1,0 +1,1 @@
+VITE_FIREBASE_CONFIG='{"projectId":"demo-orvi","apiKey":"demo-only","appId":"1:123:web:demo","authDomain":"demo-orvi.firebaseapp.com"}'

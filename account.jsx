@@ -35,6 +35,15 @@ export function Session({ App, initial }) {
       connection?.dispose();
     };
   }, []);
+  useEffect(() => {
+    function syncGuest(e) {
+      if (e.key !== "CapacitorStorage.orvi1" || !e.newValue) return;
+      const next = JSON.parse(e.newValue);
+      if (next.options?.resetId) remember(next);
+    }
+    window.addEventListener("storage", syncGuest);
+    return () => window.removeEventListener("storage", syncGuest);
+  }, []);
   async function action(fn) {
     wait(true);
     notify("");
@@ -78,11 +87,13 @@ export function Session({ App, initial }) {
     );
   return (
     <App
-      key={user?.uid || "guest"}
+      key={
+        (user?.uid || "guest") + ":" + ((data || guest).options?.resetId || "")
+      }
       initial={data || guest}
       account={account}
       remember={remember}
-      profile={({ close, commit }) => {
+      profile={({ close, commit, reset }) => {
         const merged = user && !guest.demo ? importGuest(data, guest) : null;
         const available = merged
           ? merged.habits.length - data.habits.length
@@ -155,7 +166,11 @@ export function Session({ App, initial }) {
                 </button>
               </>
             )}
-            <Transfer data={data || guest} commit={commit} />
+            <Reset
+              user={user}
+              reset={reset}
+              blocked={cached || pending || busy}
+            />
             {message && <p role="alert">{message}</p>}
           </div>
         );
@@ -182,86 +197,60 @@ export function AccountButton({ account, onClick }) {
     </button>
   );
 }
-function Transfer({ data, commit }) {
-  function download() {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ orvi: 1, habits: data.habits })], {
-        type: "application/json",
-      }),
+
+function Reset({ user, reset, blocked }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  if (!confirm)
+    return (
+      <button className="resetLink wide" onClick={() => setConfirm(true)}>
+        Reset Orvi
+      </button>
     );
-    link.download = "orvi-habits.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-  }
-  const [note, setNote] = useState("");
-  async function restore(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      if (file.size > 5000000) throw Error();
-      const backup = JSON.parse(await file.text());
-      if (
-        backup.orvi !== 1 ||
-        !Array.isArray(backup.habits) ||
-        backup.habits.length > 450
-      )
-        throw Error();
-      const valid = (s) =>
-        typeof s === "string" &&
-        /^\d{4}-\d\d-\d\d$/.test(s) &&
-        Number.isFinite(Date.parse(s));
-      for (const h of backup.habits) {
-        if (
-          typeof h.id !== "string" ||
-          !/^\d+$/.test(h.id) ||
-          typeof h.name !== "string" ||
-          h.name.length > 60 ||
-          !Number.isInteger(h.icon) ||
-          h.icon < 0 ||
-          h.icon >= 24 ||
-          !Number.isInteger(h.color) ||
-          h.color < 0 ||
-          h.color > 7 ||
-          (h.tint && !/^#[a-f0-9]{6}$/i.test(h.tint)) ||
-          (h.end && !valid(h.end)) ||
-          !Array.isArray(h.log) ||
-          !h.log.every(valid) ||
-          !Array.isArray(h.rules) ||
-          !h.rules.length ||
-          !h.rules.every(
-            (r) =>
-              valid(r.from) &&
-              ["days", "flex", "daily"].includes(r.mode) &&
-              Array.isArray(r.days) &&
-              Number.isInteger(r.count) &&
-              r.count >= 1 &&
-              r.count <= 7,
-          )
-        )
-          throw Error();
-      }
-      const local = data.demo ? { ...data, demo: false, habits: [] } : data;
-      const next = importGuest(local, backup);
-      if (next.habits.length === local.habits.length)
-        return setNote("No new habits to import.");
-      commit(next);
-    } catch {
-      setNote("Choose a valid Orvi backup file.");
-    }
-  }
   return (
-    <details>
-      <summary>Transfer habits</summary>
+    <div className="resetBox">
+      <h3>Reset Orvi?</h3>
       <p>
-        Save a copy to move between browsers. Import adds missing habits only.
+        {user
+          ? "This permanently clears habits, history, reminders, widgets and preferences for " +
+            user.email +
+            " on all synced devices. You stay signed in. Guest data stays separate."
+          : "This permanently clears guest habits, history, reminders, widgets and preferences on this device. Signed-in accounts are unaffected."}{" "}
+        This cannot be undone.
       </p>
-      {!data.demo && <button onClick={download}>Download habits</button>}
-      <label className="wide">
-        Import Orvi file
-        <input type="file" accept=".json" onChange={restore} />
-      </label>
-      <small>{note}</small>
-    </details>
+      {blocked && <small>Connect and wait for syncing to finish first.</small>}
+      {error && (
+        <p role="alert">
+          Reset could not be confirmed. Check your connection and try again.
+        </p>
+      )}
+      <button
+        className="primary wide"
+        disabled={busy || blocked}
+        onClick={async () => {
+          setBusy(true);
+          setError(false);
+          try {
+            await reset();
+          } catch {
+            setBusy(false);
+            setError(true);
+          }
+        }}
+      >
+        {busy ? "Resetting…" : "Reset permanently"}
+      </button>
+      <button
+        className="wide"
+        disabled={busy}
+        onClick={() => {
+          setConfirm(false);
+          setError(false);
+        }}
+      >
+        Cancel
+      </button>
+    </div>
   );
 }

@@ -16,6 +16,8 @@ import {
   doc,
   onSnapshot,
   writeBatch,
+  getDocsFromServer,
+  runTransaction,
   deleteField,
 } from "firebase/firestore";
 import { changes, decode } from "./sync.mjs";
@@ -61,6 +63,24 @@ export function connect(config, report) {
       }
       return batch.commit();
     };
+    async function reset() {
+      const current = () =>
+        session === generation && auth.currentUser?.uid === user.uid;
+      if (!current() || !navigator.onLine) throw Error("Connect to reset");
+      const items = await getDocsFromServer(ref);
+      if (items.metadata.hasPendingWrites) throw Error("Pending changes");
+      // Transactions fail offline instead of queuing a destructive operation for later.
+      await runTransaction(db, async (transaction) => {
+        if (!current()) throw Error("Account changed");
+        const prefs = doc(ref, "preferences");
+        await transaction.get(prefs);
+        if (!current()) throw Error("Account changed");
+        for (const item of items.docs)
+          if (item.id !== "preferences") transaction.delete(item.ref);
+        // A non-personal marker invalidates device reminder settings on other clients.
+        transaction.set(prefs, { options: { resetId: String(Date.now()) } });
+      });
+    }
     report({ user, loading: true });
     stop = onSnapshot(
       ref,
@@ -78,6 +98,7 @@ export function connect(config, report) {
         report({
           user,
           save,
+          reset,
           data,
           cached: fromCache,
           pending: hasPendingWrites,

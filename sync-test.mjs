@@ -50,14 +50,22 @@ try {
   await second.getByRole("checkbox", { name: "Swim" }).click();
   await a.waitForSelector("[aria-checked=false]");
   await a.getByLabel("Account", { exact: true }).click();
+  await a.getByText("Reset Orvi", { exact: true }).click();
+  await a.getByText("Reset permanently").click();
+  await a.getByText("What would you like to start?").waitFor();
+  await second.getByText("What would you like to start?").waitFor();
+  await a.getByLabel("Account", { exact: true }).click();
+  await a.getByText(email, { exact: true }).waitFor();
   await a.getByText("Sign out", { exact: true }).click();
   await a.waitForSelector("article");
   assert.equal(await a.getByRole("checkbox").count(), 1);
+  await login(a, email);
+  await a.getByText("What would you like to start?").waitFor();
   const third = await start();
   await login(third, "other" + email);
   await third.getByText("What would you like to start?").waitFor();
   console.log(
-    "Guest import, two-way sync, sign-out and isolated accounts passed",
+    "Guest import, two-way sync, cloud reset, re-login, sign-out and isolated accounts passed",
   );
 } finally {
   await b.close();

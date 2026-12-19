@@ -57,3 +57,33 @@
     width: 35px;
   }
 }
+.resetLink,
+.resetBox {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 14px;
+}
+.resetLink {
+  color: #c04036;
+}
+.night .resetLink {
+  color: #ff9992;
+}
+.resetBox p {
+  font-size: 14px;
+}
+.resetBox .primary {
+  background: #ba3932;
+}
+.weeklyPick .choices {
+  margin: 10px 0;
+}
+.weeklyPick small {
+  line-height: 1.5;
+}
+@media (max-width: 390px) {
+  form .segment button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
