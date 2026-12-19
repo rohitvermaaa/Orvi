@@ -1,3 +1,4 @@
+import { sample, today } from "./dates.mjs";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "msedge" });
@@ -6,6 +7,16 @@ try {
   p.setDefaultTimeout(12000);
   p.on("pageerror", console.error);
   await p.goto("http://localhost:5178");
+  await p.getByText("What would you like to start?").waitFor();
+  await p.evaluate(
+    (habits) =>
+      localStorage.setItem(
+        "CapacitorStorage.orvi1",
+        JSON.stringify({ demo: false, habits }),
+      ),
+    sample(today()),
+  );
+  await p.reload();
   await p.waitForSelector("article");
   await p.evaluate(() => document.fonts.ready);
   for (const width of [1280, 768, 390, 320]) {
@@ -40,7 +51,20 @@ try {
   await click("Today");
   await p.getByLabel("Account", { exact: true }).click();
   await click("Continue as guest");
-  await click("New habit");
+  await p.evaluate(() =>
+    localStorage.setItem(
+      "CapacitorStorage.orvi1",
+      JSON.stringify({
+        demo: false,
+        habits: [],
+        options: JSON.parse(localStorage.getItem("CapacitorStorage.orvi1"))
+          .options,
+      }),
+    ),
+  );
+  await p.reload();
+  await p.getByText("What would you like to start?").waitFor();
+  await p.getByText("New habit", { exact: true }).first().click();
   await p.locator("input").first().fill("Walk");
   await p.getByLabel("Custom color").fill("#8390de");
   await click("Weekly goal");

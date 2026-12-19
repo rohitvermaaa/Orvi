@@ -1,0 +1,55 @@
+.appLinks {
+  display: flex;
+  gap: 10px;
+  margin: -8px 0 18px;
+}
+.appLinks button {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 6px;
+}
+.appLinks button:hover {
+  border-color: var(--accent);
+}
+.appLinks svg {
+  width: 18px;
+  color: var(--accent);
+}
+.linkPanel {
+  display: grid;
+  gap: 14px;
+  line-height: 1.55;
+}
+.linkPanel img {
+  margin: auto;
+  border-radius: 16px;
+}
+.linkPanel p,
+.linkPanel h2 {
+  margin: 0;
+}
+.linkPanel input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px;
+}
+@media (min-width: 800px) {
+  .appLinks {
+    justify-content: flex-end;
+  }
+  .appLinks button {
+    flex: 0 0 154px;
+  }
+}

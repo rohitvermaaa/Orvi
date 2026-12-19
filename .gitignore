@@ -1,6 +1,7 @@
 node_modules/
 dist/
 orvi-*.png
+!public/orvi-qr.png
 .firebase/
 firebase-debug*.log
 .env*

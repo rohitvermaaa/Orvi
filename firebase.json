@@ -6,6 +6,7 @@
   },
   "firestore": { "rules": "firestore.rules" },
   "hosting": {
+    "site": "useorvi",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [

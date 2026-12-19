@@ -1,3 +1,5 @@
+import { AppLinks, LinkPanel } from "./links.jsx";
+import "./links.css";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Preferences } from "@capacitor/preferences";
@@ -55,7 +57,6 @@ import {
   weekInfo,
   due,
   stats,
-  sample,
   streak,
 } from "./dates.mjs";
 const icons = [
@@ -629,25 +630,32 @@ function App({ initial, account, remember, profile }) {
                         ? "Tomorrow"
                         : fmt(day, { month: "long", day: "numeric" })}
                 </h1>
-                <div className="spread">
-                  <span>
-                    {!list.length && extras.length
-                      ? "Weekly goals met"
-                      : `${done} of ${list.length} habits completed`}
-                  </span>
-                  <strong>
-                    {!list.length && extras.length
-                      ? 100
-                      : percent(done, list.length)}
-                    %
-                  </strong>
-                </div>
-                <Meter
-                  done={done || (!list.length && extras.length ? 1 : 0)}
-                  goal={list.length || 1}
-                />
+                {!habits.length ? (
+                  <span>Start with one small habit.</span>
+                ) : (
+                  <>
+                    <div className="spread">
+                      <span>
+                        {!list.length && extras.length
+                          ? "Weekly goals met"
+                          : `${done} of ${list.length} habits completed`}
+                      </span>
+                      <strong>
+                        {!list.length && extras.length
+                          ? 100
+                          : percent(done, list.length)}
+                        %
+                      </strong>
+                    </div>
+                    <Meter
+                      done={done || (!list.length && extras.length ? 1 : 0)}
+                      goal={list.length || 1}
+                    />
+                  </>
+                )}
               </div>
             </div>
+            <AppLinks open={open} />
             {day === now && options.widgets?.length > 0 && (
               <Cards
                 cards={cards}
@@ -919,7 +927,11 @@ function App({ initial, account, remember, profile }) {
           </button>
         </div>
       )}
-      {modal === "tools" ? (
+      {modal === "share" || modal === "install" ? (
+        <Modal close={() => open(null)}>
+          <LinkPanel install={modal === "install"} />
+        </Modal>
+      ) : modal === "tools" ? (
         <Modal close={() => open(null)}>
           <Extras
             data={data}
@@ -983,18 +995,15 @@ function App({ initial, account, remember, profile }) {
     </>
   );
 }
+function initialGuest(value) {
+  const saved = value ? JSON.parse(value) : blank;
+  return saved.demo ? { ...blank, options: saved.options || {} } : saved;
+}
 let writes = Promise.resolve();
 const root = createRoot(document.querySelector("#root"));
 Preferences.get({ key: "orvi1" })
   .then(({ value }) =>
-    root.render(
-      <Session
-        App={App}
-        initial={
-          value ? JSON.parse(value) : { demo: true, habits: sample(today()) }
-        }
-      />,
-    ),
+    root.render(<Session App={App} initial={initialGuest(value)} />),
   )
   .catch(() =>
     root.render(

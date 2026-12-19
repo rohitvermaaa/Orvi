@@ -1,3 +1,4 @@
+import { sample, today } from "./dates.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({ channel: "msedge" });
@@ -10,6 +11,16 @@ try {
   p.on("pageerror", console.error);
   await p.clock.install({ time: new Date(2026, 11, 19, 21, 58, 0) });
   await p.goto("http://localhost:5178");
+  await p.getByText("What would you like to start?").waitFor();
+  await p.evaluate(
+    (habits) =>
+      localStorage.setItem(
+        "CapacitorStorage.orvi1",
+        JSON.stringify({ demo: false, habits }),
+      ),
+    sample("2026-12-19"),
+  );
+  await p.reload();
   const btn = (name) => p.getByRole("button", { name, exact: true }).click();
   await btn("Reminders and widgets");
   await btn("Widgets");
