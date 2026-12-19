@@ -1,0 +1,10 @@
+import { networkInterfaces } from "node:os";
+import QRCode from "qrcode";
+import { preview } from "vite";
+const address = networkInterfaces()["Wi-Fi"]?.find(a => a.family === "IPv4" && /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address))?.address;
+if (!address) throw new Error("Connect to a local Wi-Fi network first.");
+const port = 4178;
+const url = "http://" + address + ":" + port + "/";
+await preview({configFile:false,preview:{host:address,port,strictPort:true,cors:false}});
+await QRCode.toFile("phone.png",url,{width:300});
+console.log(url, "  Open phone.png to scan. Ctrl+C stops sharing.");

@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /users/{uid}/items/{id} {
+   function owner() {
+    return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com';
+   }
+   allow read, delete: if owner();
+   allow create, update: if owner() && (
+    (id == 'preferences' && request.resource.data.keys().hasOnly(['options']) && request.resource.data.options is map) ||
+    (id.matches('[0-9]+') && request.resource.data.keys().hasOnly(['details','checks']) &&
+     request.resource.data.details is map && request.resource.data.details.name is string &&
+     request.resource.data.details.name.size() <= 60 && request.resource.data.details.rules is list &&
+     request.resource.data.checks is map)
+   );
+  }
+ }
+}

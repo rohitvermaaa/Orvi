@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Orvi</string>
+    <string name="title_activity_main">Orvi</string>
+    <string name="package_name">app.orvi.daily</string>
+    <string name="custom_url_scheme">app.orvi.daily</string>
+</resources>

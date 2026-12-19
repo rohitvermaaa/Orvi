@@ -1,0 +1,59 @@
+.profile,
+.gate {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.profile {
+  padding-top: 18px;
+}
+.profile strong {
+  display: block;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.profile p {
+  line-height: 1.6;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 15px;
+  background: var(--wash);
+  color: var(--highlight);
+  height: 55px;
+  width: 55px;
+  border-radius: 19px;
+}
+.avatar svg {
+  width: 29px;
+  height: 29px;
+}
+.gate {
+  max-width: 380px;
+  margin: 15vh auto;
+  padding: 32px;
+}
+.profile .wide {
+  min-height: 42px;
+}
+.profile small {
+  display: block;
+}
+.actions {
+  gap: 4px;
+}
+.actions .primary {
+  margin-left: 6px;
+}
+@media (max-width: 370px) {
+  .actions {
+    gap: 0;
+  }
+  .actions .primary {
+    margin-left: 2px;
+    padding-inline: 9px;
+  }
+  .actions .appearance {
+    width: 35px;
+  }
+}
