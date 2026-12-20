@@ -33,6 +33,7 @@ import {
   Sun,
   Check,
   Plus,
+  Minus,
   ChevronLeft,
   ChevronRight,
   CalendarDays,
@@ -55,6 +56,10 @@ import {
   days,
   schedule,
   weekInfo,
+  quantity,
+  changeCount,
+  weekly,
+  paused,
   due,
   stats,
   streak,
@@ -93,6 +98,9 @@ import {
   palette as colors,
   ink,
 } from "./features.jsx";
+import "./home.css";
+import { Breaks, Landscape, celebrate } from "./moments.jsx";
+import { Reports } from "./reports.jsx";
 const names = [
   "Orange",
   "Teal",
@@ -111,7 +119,9 @@ const description = (r) =>
     ? "Every day"
     : r.mode === "flex"
       ? r.count + (r.count === 1 ? " day a week" : " days a week")
-      : days.filter((_, i) => r.days.includes(i)).join(", ");
+      : r.mode === "times"
+        ? r.count + (r.count === 1 ? " time a week" : " times a week")
+        : days.filter((_, i) => r.days.includes(i)).join(", ");
 const blank = { demo: false, habits: [] };
 const tabs = ["Today", "Calendar", "Progress"];
 function Badge({ h }) {
@@ -166,7 +176,19 @@ function Modal({ close, children }) {
 }
 function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
   const [h, set] = useState(
-    habit || { name: "", icon: 0, color: 0, log: [], id: String(Date.now()) },
+    () =>
+      habit || {
+        name: "",
+        icon: 0,
+        color: 0,
+        log: [],
+        id:
+          String(Date.now()) +
+          String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(
+            10,
+            "0",
+          ),
+      },
   );
   const [r, rule] = useState(
     habit?.rules.at(-1) || {
@@ -185,8 +207,7 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
     const old = rules.at(-1);
     if (!old) rules = [r];
     else if (description(old) !== description(r)) {
-      const effective =
-        old.mode === "flex" && r.mode === "flex" ? monday(now) : now;
+      const effective = weekly(old) && weekly(r) ? monday(now) : now;
       const from = old.from > effective ? old.from : effective;
       rules = [...rules.filter((a) => a.from < from), { ...r, from }];
     }
@@ -212,12 +233,37 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
                 : "Your first habit replaces the sample habits and their history."}
             </small>
           )}
+          <div className="segment">
+            <button
+              type="button"
+              aria-pressed={!h.quit}
+              onClick={() => change({ quit: false })}
+            >
+              Build a habit
+            </button>
+            <button
+              type="button"
+              aria-pressed={!!h.quit}
+              onClick={() => {
+                change({ quit: true });
+                update({ mode: "daily" });
+              }}
+            >
+              Quit a habit
+            </button>
+          </div>
+          {h.quit && (
+            <small>
+              Check in each day you stay free. Missed days are never marked
+              automatically.
+            </small>
+          )}
           <label>
             Habit name
             <input
               required
               maxLength={60}
-              placeholder="e.g. Read 20 pages"
+              placeholder={h.quit ? "e.g. Smoking" : "e.g. Read 20 pages"}
               value={h.name}
               onChange={(e) => change({ name: e.target.value })}
             />
@@ -261,59 +307,143 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
               </button>
             ))}
           </div>
-          <b>Repeat</b>
-          <div className="segment">
-            {["daily", "days", "flex"].map((m, i) => (
-              <button
-                type="button"
-                key={m}
-                aria-pressed={m === r.mode}
-                onClick={() => update({ mode: m })}
-              >
-                {["Every day", "Pick days", "Weekly goal"][i]}
-              </button>
-            ))}
-          </div>
-          {r.mode === "days" && (
-            <div className="choices">
-              {days.map((d, i) => (
-                <button
-                  type="button"
-                  key={d}
-                  aria-pressed={r.days.includes(i)}
-                  onClick={() =>
-                    update({
-                      days: r.days.includes(i)
-                        ? r.days.filter((x) => x !== i)
-                        : [...r.days, i],
-                    })
-                  }
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
-          )}
-          {r.mode === "flex" && (
-            <div className="weeklyPick">
-              <b>Days per week</b>
-              <div className="choices">
-                {days.map((_, i) => (
+          {!h.quit && (
+            <>
+              <b>Repeat</b>
+              <div className="segment">
+                {["daily", "days", "flex"].map((m, i) => (
                   <button
-                    key={i}
                     type="button"
-                    aria-pressed={r.count === i + 1}
-                    onClick={() => update({ count: i + 1 })}
+                    key={m}
+                    aria-pressed={m === "flex" ? weekly(r) : m === r.mode}
+                    onClick={() => {
+                      if (m === "flex" && weekly(r)) return;
+                      update({
+                        mode: m,
+                        count:
+                          m === "flex"
+                            ? Math.min(r.count || 3, 7)
+                            : r.count || 3,
+                      });
+                    }}
                   >
-                    {i + 1}
+                    {["Every day", "Pick days", "Weekly goal"][i]}
                   </button>
                 ))}
               </div>
-              <small>
-                At least {r.count} {r.count === 1 ? "day" : "days"}, any Monday
-                through Sunday. One check-in per date. Extra days are optional.
-              </small>
-            </div>
+              {r.mode === "days" && (
+                <div className="choices">
+                  {days.map((d, i) => (
+                    <button
+                      type="button"
+                      key={d}
+                      aria-pressed={r.days.includes(i)}
+                      onClick={() =>
+                        update({
+                          days: r.days.includes(i)
+                            ? r.days.filter((x) => x !== i)
+                            : [...r.days, i],
+                        })
+                      }
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {weekly(r) && (
+                <div className="weeklyPick">
+                  <div className="segment">
+                    <button
+                      type="button"
+                      aria-pressed={r.mode === "flex"}
+                      onClick={() =>
+                        update({
+                          mode: "flex",
+                          count: Math.max(
+                            1,
+                            Math.min(7, Math.round(r.count || 3)),
+                          ),
+                        })
+                      }
+                    >
+                      Days per week
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={r.mode === "times"}
+                      onClick={() => update({ mode: "times" })}
+                    >
+                      Times per week
+                    </button>
+                  </div>
+                  {r.mode === "times" ? (
+                    <>
+                      <div className="sessionGoal">
+                        <button
+                          type="button"
+                          aria-label="Decrease weekly target"
+                          disabled={r.count <= 1}
+                          onClick={() => update({ count: r.count - 1 })}
+                        >
+                          <Minus />
+                        </button>
+                        <input
+                          aria-label="Times per week"
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          max="99"
+                          required
+                          step="1"
+                          value={r.count}
+                          onChange={(e) =>
+                            update({
+                              count:
+                                e.target.value === ""
+                                  ? ""
+                                  : Number(e.target.value),
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          aria-label="Increase weekly target"
+                          disabled={r.count >= 99}
+                          onClick={() => update({ count: Number(r.count) + 1 })}
+                        >
+                          <Plus />
+                        </button>
+                      </div>
+                      <small>
+                        Every session counts, even on the same day. Add or undo
+                        sessions with + and −.
+                      </small>
+                    </>
+                  ) : (
+                    <>
+                      <div className="choices">
+                        {days.map((_, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            aria-pressed={r.count === i + 1}
+                            onClick={() => update({ count: i + 1 })}
+                          >
+                            {i + 1}
+                          </button>
+                        ))}
+                      </div>
+                      <small>
+                        At least {r.count} {r.count === 1 ? "day" : "days"}, any
+                        Monday through Sunday. One check-in per date. Extra days
+                        are optional.
+                      </small>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
           )}
           {!habit ? (
             <label>
@@ -329,7 +459,7 @@ function Editor({ remindersOn, demo, habit, now, close, save, remove }) {
             </label>
           ) : (
             <small>
-              {r.mode === "flex" && habit.rules.at(-1).mode === "flex"
+              {weekly(r) && weekly(habit.rules.at(-1))
                 ? "Count changes apply to this week. Previous weeks stay saved."
                 : "Schedule changes apply from today. Past check-ins stay saved."}
             </small>
@@ -477,23 +607,42 @@ function App({ initial, account, remember, profile }) {
         : [...list, h],
     });
   }
-  function toggle(h, s) {
-    if (s > now) return;
-    const log = h.log.includes(s)
-      ? h.log.filter((x) => x !== s)
-      : [...h.log, s];
-    save({ ...h, log });
+  function toggle(h, s, delta) {
+    if (s > now || paused(h, s)) return;
+    const checked = h.log.includes(s);
+    const next = changeCount(h, s, delta ?? (checked ? -1 : 1));
+    save(next);
+    if (
+      s === now &&
+      !checked &&
+      next.log.includes(s) &&
+      !weekly(schedule(h, s)) &&
+      visible(s).every((item) => item.id === h.id || item.log.includes(s))
+    )
+      celebrate(options);
   }
   const alerts = useAlerts(data, now, account.user?.uid || "guest", runs);
   const cards = metrics(habits, now, runs);
-  const visible = (s) => habits.filter((h) => due(h, s) || h.log.includes(s));
-  const count = (s) => visible(s).filter((h) => h.log.includes(s)).length;
+  const visible = (s) =>
+    habits.filter(
+      (h) =>
+        !weekly(schedule(h, s)) &&
+        !paused(h, s) &&
+        (due(h, s) || h.log.includes(s)),
+    );
+  const count = (s) =>
+    visible(s).filter((h) => h.log.includes(s) && !paused(h, s)).length;
   const list = visible(day),
     done = count(day),
     week = range(monday(day), 7);
-  const extras = habits.filter(
-    (h) => schedule(h, day)?.mode === "flex" && !list.includes(h),
+  const goals = habits.filter(
+    (h) => weekly(schedule(h, day)) && !paused(h, day),
   );
+  const onBreak = habits.filter((h) => schedule(h, day) && paused(h, day));
+  const met = goals.filter((h) => {
+    const w = weekInfo(h, day);
+    return w.done >= w.goal;
+  }).length;
   const monthDays = range(month(day), num(add(shift(day, 1), -1)));
   const summary = (dates) =>
     habits.map((h) => ({ ...h, ...stats(h, dates) })).filter((h) => h.goal);
@@ -502,9 +651,113 @@ function App({ initial, account, remember, profile }) {
       done: 0,
       goal: 0,
     });
-  const weekly = total(summary(week));
+  const dailyWeek = week.reduce(
+    (a, s) => ({ done: a.done + count(s), goal: a.goal + visible(s).length }),
+    { done: 0, goal: 0 },
+  );
   const rows = summary(period ? monthDays : week),
     all = total(rows);
+  function habitRow(h) {
+    const r = schedule(h, day),
+      sessions = r?.mode === "times",
+      checked = h.log.includes(day),
+      n = quantity(h, day);
+    const w = weekly(r) ? weekInfo(h, day) : null;
+    const remaining = w && w.goal - w.done;
+    const unit = sessions
+      ? remaining === 1
+        ? "session"
+        : "sessions"
+      : remaining === 1
+        ? "day"
+        : "days";
+    return (
+      <article
+        className={
+          "panel row" + (w ? " goalRow" : "") + (sessions ? " sessionRow" : "")
+        }
+        key={h.id}
+        style={{ "--ink": ink(h) }}
+      >
+        <button className="name" onClick={() => open(h)}>
+          <Badge h={h} />
+          <div className="habitInfo">
+            <strong>
+              {h.quit ? "Quit · " : ""}
+              {h.name}
+            </strong>
+            {w ? (
+              <>
+                <small>
+                  {w.done}/{w.goal}{" "}
+                  {week.includes(now) ? "this week" : "that week"} ·{" "}
+                  {remaining <= 0
+                    ? "Goal met"
+                    : remaining + " " + unit + " left"}
+                </small>
+                <span className="goalTrack" aria-hidden="true">
+                  {w.goal <= 10 ? (
+                    Array.from({ length: w.goal }, (_, i) => (
+                      <i className={i < w.done ? "filled" : ""} key={i} />
+                    ))
+                  ) : (
+                    <span
+                      style={{
+                        width: Math.min(100, percent(w.done, w.goal)) + "%",
+                      }}
+                    />
+                  )}
+                </span>
+              </>
+            ) : (
+              <small>
+                {h.quit
+                  ? checked
+                    ? "Stayed free"
+                    : "Check if you stayed free"
+                  : r
+                    ? description(r)
+                    : "Completed"}
+              </small>
+            )}
+          </div>
+        </button>
+        {!options.hideStreaks && day === now && <Run value={runs.get(h.id)} />}
+        {sessions ? (
+          <div className="sessionControls">
+            <button
+              aria-label={"Remove session for " + h.name}
+              disabled={day > now || n === 0}
+              onClick={() => toggle(h, day, -1)}
+            >
+              <Minus />
+            </button>
+            <span aria-live="polite" title={n + " on " + label(day)}>
+              {n}
+            </span>
+            <button
+              aria-label={"Add session for " + h.name}
+              disabled={day > now}
+              onClick={() => toggle(h, day, 1)}
+            >
+              <Plus />
+            </button>
+          </div>
+        ) : (
+          <button
+            role="checkbox"
+            aria-label={h.quit ? h.name + " · stayed free" : h.name}
+            aria-checked={checked}
+            className="check"
+            disabled={day > now}
+            onClick={() => toggle(h, day)}
+          >
+            {checked && <Check strokeWidth={3} />}
+          </button>
+        )}
+      </article>
+    );
+  }
   function calendar(full) {
     return (
       <section className={"panel calendar " + (full ? "full" : "")}>
@@ -530,7 +783,7 @@ function App({ initial, account, remember, profile }) {
               {num(s)}
               <span className="dots">
                 {habits
-                  .filter((h) => h.log.includes(s))
+                  .filter((h) => h.log.includes(s) && !paused(h, s))
                   .map((h) => (
                     <i key={h.id} style={{ background: ink(h) }} />
                   ))}
@@ -616,6 +869,7 @@ function App({ initial, account, remember, profile }) {
         {!tab ? (
           <>
             <div className="hero">
+              <Landscape habits={habits} day={day} now={now} />
               <div>
                 <div className="date">
                   <CalendarDays />
@@ -634,27 +888,24 @@ function App({ initial, account, remember, profile }) {
                     </span>
                   )}
                 </h1>
-                {!habits.length ? (
-                  <span>Start with one small habit.</span>
+                {!list.length ? (
+                  <span>
+                    {!habits.length
+                      ? "Start with one small habit."
+                      : onBreak.length && !goals.length
+                        ? "Taking a break"
+                        : "No daily habits due"}
+                  </span>
                 ) : (
                   <>
                     <div className="spread">
                       <span>
-                        {!list.length && extras.length
-                          ? "Weekly goals met"
-                          : `${done} of ${list.length} habits completed`}
+                        {done} of {list.length} daily{" "}
+                        {list.length === 1 ? "habit" : "habits"}
                       </span>
-                      <strong>
-                        {!list.length && extras.length
-                          ? 100
-                          : percent(done, list.length)}
-                        %
-                      </strong>
+                      <strong>{percent(done, list.length)}%</strong>
                     </div>
-                    <Meter
-                      done={done || (!list.length && extras.length ? 1 : 0)}
-                      goal={list.length || 1}
-                    />
+                    <Meter done={done} goal={list.length} />
                   </>
                 )}
               </div>
@@ -690,7 +941,16 @@ function App({ initial, account, remember, profile }) {
                     >
                       <small>{days[weekday(s)]}</small>
                       {num(s)}
-                      <span className={"point " + (count(s) ? "hit" : "")} />
+                      <span
+                        className={
+                          "point " +
+                          (habits.some(
+                            (h) => h.log.includes(s) && !paused(h, s),
+                          )
+                            ? "hit"
+                            : "")
+                        }
+                      />
                     </button>
                   ))}
                   <button
@@ -702,124 +962,104 @@ function App({ initial, account, remember, profile }) {
                 </section>
                 <div className="spread title">
                   <h2>
-                    {day === now ? "My habits" : "Habits"}{" "}
+                    {day === now ? "Today" : "Daily habits"}{" "}
                     <em>{list.length}</em>
-                    {data.demo && (
-                      <small style={{ marginLeft: 10, letterSpacing: 0 }}>
-                        Sample
-                      </small>
-                    )}
                   </h2>
-                  <button
-                    onClick={() => (day === now ? open("manage") : pick(now))}
-                  >
-                    {day === now ? "Manage" : "Back to today"}
-                  </button>
+                  <div className="habitActions">
+                    {day !== now && (
+                      <button onClick={() => pick(now)}>Today</button>
+                    )}
+                    <button onClick={() => open("manage")}>Manage</button>
+                  </div>
                 </div>
-                {!list.length && !extras.length && (
-                  <section className="panel empty">
-                    <h3>
-                      {habits.length
-                        ? "Nothing scheduled for this day"
-                        : "What would you like to start?"}
-                    </h3>
-                    <button className="primary" onClick={() => open("new")}>
-                      <Plus />
-                      New habit
-                    </button>
-                  </section>
+                {!list.length &&
+                  (!goals.length && !onBreak.length ? (
+                    <section className="panel empty">
+                      <h3>
+                        {habits.length
+                          ? "Nothing scheduled for this day"
+                          : "What would you like to start?"}
+                      </h3>
+                      <button className="primary" onClick={() => open("new")}>
+                        <Plus /> New habit
+                      </button>
+                    </section>
+                  ) : (
+                    <p className="dayOff">No daily check-ins scheduled.</p>
+                  ))}
+                {list.map((h) => habitRow(h))}
+                {goals.length > 0 && (
+                  <>
+                    <div className="spread title">
+                      <h2>
+                        {week.includes(now) ? "This week" : "Weekly goals"}{" "}
+                        <em>
+                          {met}/{goals.length}
+                        </em>
+                      </h2>
+                      <small>
+                        {fmt(week[0], { month: "short", day: "numeric" })} –{" "}
+                        {fmt(week[6], { month: "short", day: "numeric" })}
+                      </small>
+                    </div>
+                    {goals.map((h) => habitRow(h))}
+                  </>
                 )}
-                {[...list, ...extras].map((h) => {
-                  const checked = h.log.includes(day),
-                    r = schedule(h, day),
-                    w = weekInfo(h, day);
-                  return (
-                    <article
-                      className="panel row"
-                      key={h.id}
-                      style={{ "--ink": ink(h) }}
-                    >
-                      <button className="name" onClick={() => open(h)}>
-                        <Badge h={h} />
-                        <div>
-                          <strong>{h.name}</strong>
-                          <small>
-                            {r?.mode === "flex"
-                              ? w.done +
-                                "/" +
-                                w.goal +
-                                " this week" +
-                                (extras.includes(h)
-                                  ? " · Optional extra"
-                                  : w.done >= w.goal
-                                    ? " · Goal met"
-                                    : " · Any days")
-                              : r
-                                ? description(r)
-                                : "Completed"}
-                          </small>
-                        </div>
-                      </button>
-                      {!options.hideStreaks && day === now && (
-                        <Run value={runs.get(h.id)} />
-                      )}
-                      <button
-                        role="checkbox"
-                        aria-label={h.name}
-                        aria-checked={checked}
-                        className="check"
-                        disabled={day > now}
-                        onClick={() => toggle(h, day)}
-                      >
-                        {checked && <Check strokeWidth={3} />}
-                      </button>
-                    </article>
-                  );
-                })}
+                {!!onBreak.length && (
+                  <button
+                    className="breakNotice"
+                    onClick={() => open("manage")}
+                  >
+                    <span>
+                      On break · {onBreak.map((h) => h.name).join(", ")}
+                    </span>
+                    <ChevronRight />
+                  </button>
+                )}
                 {day > now && <p>Check-ins open on the day.</p>}
               </div>
               <aside>
-                <section className="panel weekly">
-                  <div className="spread">
-                    <h3>
-                      {week.includes(now) ? "This week" : "Week overview"}
-                    </h3>
-                    <button
-                      aria-label="View progress"
-                      onClick={() => {
-                        view(0);
-                        go(2);
-                      }}
-                    >
-                      <ArrowUpRight />
-                    </button>
-                  </div>
-                  <div className="score">
-                    {percent(weekly.done, weekly.goal)}%{" "}
-                    <small>
-                      {weekly.done} of {weekly.goal} completed
-                    </small>
-                  </div>
-                  <div className="bars">
-                    {week.map((s) => (
+                {dailyWeek.goal > 0 && (
+                  <section className="panel weekly">
+                    <div className="spread">
+                      <h3>Daily progress</h3>
                       <button
-                        key={s}
-                        onClick={() => pick(s)}
-                        title={count(s) + " completed"}
+                        aria-label="View progress"
+                        onClick={() => {
+                          view(0);
+                          go(2);
+                        }}
                       >
-                        <div>
-                          <i
-                            style={{
-                              height:
-                                percent(count(s), visible(s).length) + "%",
-                            }}
-                          />
-                        </div>
-                        <small>{days[weekday(s)].slice(0, 1)}</small>
+                        <ArrowUpRight />
                       </button>
-                    ))}
-                  </div>
-                </section>
+                    </div>
+                    <div className="score">
+                      {percent(dailyWeek.done, dailyWeek.goal)}%{" "}
+                      <small>
+                        {dailyWeek.done} of {dailyWeek.goal} completed
+                      </small>
+                    </div>
+                    <div className="bars">
+                      {week.map((s) => (
+                        <button
+                          key={s}
+                          onClick={() => pick(s)}
+                          title={count(s) + " completed"}
+                        >
+                          <div>
+                            <i
+                              style={{
+                                height:
+                                  percent(count(s), visible(s).length) + "%",
+                              }}
+                            />
+                          </div>
+                          <small>{days[weekday(s)].slice(0, 1)}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
                 {calendar(false)}
               </aside>
             </div>
@@ -865,6 +1105,7 @@ function App({ initial, account, remember, profile }) {
               </p>
               <Meter {...all} />
             </section>
+            <Reports habits={habits} now={now} />
             <Heatmap
               now={now}
               habits={habits}
@@ -892,9 +1133,9 @@ function App({ initial, account, remember, profile }) {
               </section>
             ))}
             <p>
-              Extra check-ins appear on the calendar. Progress counts up to the
-              weekly goal. Flexible weekly goals count completed days first,
-              then the last available days of the week.
+              Weekly goals count up to your target. Extra sessions stay in your
+              history. The daily percentage on Today only includes scheduled
+              daily habits.
             </p>
           </>
         )}
@@ -960,6 +1201,11 @@ function App({ initial, account, remember, profile }) {
       ) : modal === "manage" ? (
         <Modal close={() => open(null)}>
           <h2>Manage habits</h2>
+          <Breaks
+            habits={habits}
+            now={now}
+            save={(next) => commit({ ...data, habits: next })}
+          />
           <p>Select a habit to edit its schedule or archive it.</p>
           {habits.map((h) => (
             <button className="name manage" key={h.id} onClick={() => open(h)}>

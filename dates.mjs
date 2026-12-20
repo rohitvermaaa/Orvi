@@ -22,49 +22,96 @@ export const range = (s, n) => Array.from({ length: n }, (_, i) => add(s, i));
 export const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const schedule = (h, s) =>
   h.rules.findLast((r) => r.from <= s && (!h.end || s < h.end));
+export const weekly = (r) => r?.mode === "flex" || r?.mode === "times";
+export const paused = (h, s) =>
+  !!h.breaks?.some(({ from, to }) => from <= s && s <= to);
 export const eligible = (h, s) => {
-  let r = schedule(h, s);
-  return !!r && (r.mode !== "days" || r.days.includes(weekday(s)));
+  const r = schedule(h, s);
+  return (
+    !!r && !paused(h, s) && (r.mode !== "days" || r.days.includes(weekday(s)))
+  );
 };
+// Every recorded date remains in log. Only additional sessions need extra storage.
+// A pause or schedule change never destroys a previous check-in.
+export function quantity(h, s) {
+  if (!h.log.includes(s)) return 0;
+  const n = h.counts?.[s];
+  return Number.isSafeInteger(n) && n > 1 ? n : 1;
+}
+export function changeCount(h, s, delta) {
+  if (!eligible(h, s) || !Number.isSafeInteger(delta)) return h;
+  const current = quantity(h, s);
+  const max = schedule(h, s).mode === "times" ? Number.MAX_SAFE_INTEGER : 1;
+  const n = Math.min(max, Math.max(0, current + delta));
+  if (n === current) return h;
+  const next = {
+    ...h,
+    log: n ? (current ? h.log : [...h.log, s]) : h.log.filter((x) => x !== s),
+  };
+  if (n > 1 || h.counts?.[s]) {
+    next.counts = { ...h.counts };
+    if (n > 1) next.counts[s] = n;
+    else delete next.counts[s];
+    if (!Object.keys(next.counts).length) delete next.counts;
+  }
+  return next;
+}
+const credit = (h, s, r) =>
+  r.mode === "times" ? quantity(h, s) : Number(h.log.includes(s));
 export function weekInfo(h, s) {
   const rule = schedule(h, s);
-  const slots = range(monday(s), 7).filter(
-    (x) => schedule(h, x) === rule && eligible(h, x),
-  );
-  const done = slots.filter((x) => h.log.includes(x)).length;
-  const goal = rule?.mode === "flex" ? rule.count : slots.length;
+  if (!rule) return { slots: [], done: 0, goal: 0 };
+  const scheduled = range(monday(s), 7).filter((x) => schedule(h, x) === rule);
+  const slots = scheduled.filter((x) => eligible(h, x));
+  const done = slots.reduce((n, x) => n + credit(h, x, rule), 0);
+  // Only explicitly paused dates reduce a quota. A partial starting week
+  // still has the chosen target unless it also contains a break.
+  const goal = weekly(rule)
+    ? Math.ceil((rule.count * slots.length) / scheduled.length)
+    : slots.length;
   return { slots, done, goal };
 }
 export function due(h, s) {
   if (!eligible(h, s)) return false;
-  if (schedule(h, s).mode !== "flex" || h.log.includes(s)) return true;
+  if (!weekly(schedule(h, s)) || h.log.includes(s)) return true;
   const { done, goal } = weekInfo(h, s);
   return done < goal;
 }
-// Assign flexible targets to completed dates first, then to the last available
-// dates. A week spanning two months contributes its quota only once.
+// Assign flexible credit in chronological order; the remaining target is
+// assigned to the last eligible slots, even across a month/year boundary.
 export function stats(h, dates) {
   let done = 0,
     goal = 0;
-  for (const s of dates) {
+  const selected = new Set(dates);
+  const seen = new Set();
+  for (const s of selected) {
     if (!eligible(h, s)) continue;
-    const checked = h.log.includes(s);
-    if (schedule(h, s).mode !== "flex") {
+    const rule = schedule(h, s);
+    if (!weekly(rule)) {
       goal++;
-      if (checked) done++;
+      if (h.log.includes(s)) done++;
       continue;
     }
-    const w = weekInfo(h, s);
-    const hits = w.slots.filter((x) => h.log.includes(x));
-    const remaining = Math.max(0, w.goal - hits.length);
-    const open = w.slots.filter((x) => !h.log.includes(x));
-    if (hits.slice(0, w.goal).includes(s)) {
-      done++;
-      goal++;
+    const id = monday(s) + ":" + rule.from;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const week = weekInfo(h, s);
+    let remaining = week.goal;
+    const open = [];
+    for (const x of week.slots) {
+      const n = Math.min(remaining, credit(h, x, rule));
+      if (!n) open.push(x);
+      remaining -= n;
+      if (selected.has(x)) {
+        done += n;
+        goal += n;
+      }
     }
-    if (remaining && open.slice(-remaining).includes(s)) goal++;
-    // A late start never converts a smaller count into a completed week.
-    if (s === w.slots.at(-1)) goal += Math.max(0, remaining - open.length);
+    if (remaining) {
+      for (const x of open.slice(-remaining)) if (selected.has(x)) goal++;
+      if (selected.has(week.slots.at(-1)))
+        goal += Math.max(0, remaining - open.length);
+    }
   }
   return { done, goal };
 }
@@ -112,13 +159,11 @@ export function sample(now) {
 // Compare streaks in the same unit, starting at the last switch between days and weeks.
 export function streak(h, asOf) {
   const end = h.end && h.end <= asOf ? add(h.end, -1) : asOf;
-  const weekly = schedule(h, end)?.mode === "flex";
+  const byWeek = weekly(schedule(h, end));
   const active = h.rules.filter((r) => r.from <= end);
-  const lastChange = active.findLastIndex(
-    (r) => (r.mode === "flex") !== weekly,
-  );
+  const lastChange = active.findLastIndex((r) => weekly(r) !== byWeek);
   const start = active[lastChange + 1]?.from;
-  const unit = weekly ? "week" : "day";
+  const unit = byWeek ? "week" : "day";
   let best = 0,
     current = 0;
   if (!start) return { current, best, unit };
@@ -131,14 +176,16 @@ export function streak(h, asOf) {
     } else if (closed) current = 0;
   }
   const first = [...logged].sort()[0];
-  if (weekly) {
+  if (byWeek) {
     for (let m = monday(first); m <= end; m = add(m, 7)) {
-      const slots = range(m, 7).filter(
-        (s) => s >= start && schedule(h, s)?.mode === "flex",
+      const anchor = m < start ? start : m;
+      const { slots, goal } = weekInfo(h, anchor);
+      if (!goal) continue;
+      const hit = slots.reduce(
+        (n, x) => n + (x <= end ? credit(h, x, schedule(h, x)) : 0),
+        0,
       );
-      const hit = slots.filter((s) => logged.has(s)).length;
-      const target = schedule(h, slots[0]).count;
-      record(hit >= target, add(m, 6) < end);
+      record(hit >= goal, add(m, 6) < end);
     }
   } else {
     for (let s = first; s <= end; s = add(s, 1)) {

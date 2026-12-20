@@ -1,0 +1,117 @@
+.review {
+  margin: 0 0 20px;
+  padding: clamp(15px, 3vw, 24px);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.review p {
+  line-height: 1.55;
+  margin: 10px 0 0;
+}
+.reviewInsight {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.reviewInsight > svg {
+  color: var(--highlight);
+}
+.reviewInsight p {
+  margin: 3px 0 0;
+}
+.reviewTabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.reviewTabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 14px;
+  padding: 8px 6px;
+}
+.reviewTabs button[aria-expanded="true"] {
+  background: var(--wash);
+  border-color: var(--highlight);
+}
+.reviewTabs svg {
+  width: 16px;
+  height: 16px;
+  color: var(--highlight);
+}
+.recordBox {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.recordBox dl {
+  margin: 12px 0;
+}
+.recordBox dl div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+.recordBox dl div + div {
+  border-top: 1px solid var(--line);
+}
+.recordBox dd {
+  font-weight: 700;
+  margin: 0;
+  flex-shrink: 0;
+}
+.reviewYear,
+.reviewActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.reviewYear button {
+  height: 42px;
+  width: 34px;
+}
+.reviewLayout {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) 1fr;
+  gap: clamp(16px, 4vw, 40px);
+  align-items: center;
+  margin-top: 14px;
+}
+.reviewLayout canvas {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: 18px;
+  justify-self: center;
+}
+.reviewActions {
+  margin: 16px 0 10px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.reviewActions button {
+  min-height: 44px;
+}
+@media (max-width: 650px) {
+  .reviewLayout {
+    grid-template-columns: 1fr;
+  }
+  .reviewTabs button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 420px) {
+  .reviewTabs svg {
+    display: none;
+  }
+  .recordBox h3 {
+    font-size: 16px;
+  }
+  .reviewYear {
+    gap: 1px;
+  }
+}

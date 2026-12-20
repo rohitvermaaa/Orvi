@@ -19,11 +19,20 @@ New visitors start with an empty list. The populated screenshots use fictional h
 ## Your first week
 
 1. **Choose a habit.** Tap **New habit** and give it a name, icon and color.
-2. **Set your rhythm.** Choose **Every day**, **Pick days** or **Weekly goal**. For four workouts a week, choose **4** and check in on any four dates from Monday through Sunday.
+2. **Set your rhythm.** Choose **Every day**, **Pick days** or **Weekly goal**. Choose **Days per week** for distinct dates or **Times per week** for multiple sessions on one date.
 3. **Check in.** Tick a habit on **Today**. Missed a check-in yesterday? Open **Calendar** and select that date.
 4. **Look back.** Open **Progress** to see streaks, weekly and monthly totals, and an activity heatmap.
 
 The bell opens reminders and widgets. Pin a quick check-in to Today or set a reminder for unfinished habits. Browser reminders need Orvi open and depend on device permissions.
+
+## Daily check-ins and weekly goals
+
+**Today** counts only daily habits and selected weekdays. Completing the daily list triggers a short celebration. Switch it off under **Appearance**. **This week** tracks weekly goals separately. Use **+** and **−** for sessions on the selected date. Existing weekly goals keep their original distinct-day schedule.
+
+- **Quit a habit** lets you mark each day you stayed clear. Unchecked dates never become automatic successes.
+- **Manage → Take a Break** pauses all or selected habits through your chosen last day. Streaks hold, reminders pause, and weekly targets scale to available days, rounded up. Resume early from Manage.
+- **Progress → Personal records** shows your best periods and streaks. Personal insights use your recorded history on your device.
+- **Progress → Year in review** creates your Orvi Wrapped image. Choose a year, then save or share the summary without habit names.
 
 ## Install Orvi
 
@@ -80,6 +89,8 @@ Run `npm test` for scheduling and sync logic. With the development server runnin
 node smoke.mjs
 node extras-test.mjs
 node links-test.mjs
+node banner-test.mjs
+node journey-test.mjs
 ```
 
 See the [manual QA checklist](Skydive-QA.md) for additional scenarios. Use disposable emulator accounts for destructive tests.
@@ -108,6 +119,6 @@ node sync-test.mjs
 <details>
 <summary><strong>How weekly goals work</strong></summary>
 
-Each date counts once. A target of 1–7 days stays fixed even during a partial week. Extra check-ins are optional. Month totals count successful dates first and assign outstanding targets to the last open days. Restore archived habits from **Manage** to reopen the original schedule, including the archived interval.
+Days goals count 1–7 distinct dates. Times goals count 1–99 sessions. A partial starting week keeps the original target unless you schedule a break. Extra check-ins are optional. Month totals count successful dates first and assign outstanding targets to the last open days. Restore archived habits from **Manage** to reopen the original schedule, including the archived interval.
 
 </details>

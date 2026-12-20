@@ -50,6 +50,41 @@ try {
   await second.getByRole("checkbox", { name: "Swim" }).click();
   await a.waitForSelector("[aria-checked=false]");
   await a.getByLabel("Account", { exact: true }).click();
+  // Start from a single legacy check. Changing its schedule must preserve
+  // that check, and later session edits must reach both signed-in clients.
+  const button = (p, name) => p.getByRole("button", { name, exact: true });
+  const sessions = (p, n) =>
+    p
+      .locator(".sessionControls span")
+      .filter({ hasText: new RegExp("^" + n + "$") })
+      .waitFor();
+  await button(a, "Close").click();
+  await a.getByRole("checkbox", { name: "Swim" }).click();
+  await second.waitForSelector("[aria-checked=true]");
+  await a.locator("article .name").click();
+  await button(a, "Weekly goal").click();
+  await button(a, "Times per week").click();
+  await a.getByRole("spinbutton", { name: "Times per week" }).fill("4");
+  await button(a, "Save changes").click();
+  await sessions(second, 1);
+  await button(second, "Add session for Swim").click();
+  await sessions(a, 2);
+  await button(a, "Add session for Swim").click();
+  await sessions(second, 3);
+  await second.reload();
+  await sessions(second, 3);
+  await button(second, "Remove session for Swim").click();
+  await sessions(a, 2);
+  await button(a, "Manage").click();
+  await a.getByText("Take a Break", { exact: true }).click();
+  await button(a, "Save break").click();
+  await second.locator(".breakNotice").filter({ hasText: "Swim" }).waitFor();
+  assert.equal(await second.locator(".sessionControls").count(), 0);
+  await button(second, "Manage").click();
+  await button(second, "Resume now").click();
+  await sessions(a, 2);
+  await sessions(second, 2);
+  await a.getByLabel("Account", { exact: true }).click();
   await a.getByText("Reset Orvi", { exact: true }).click();
   await a.getByText("Reset permanently").click();
   await a.getByText("What would you like to start?").waitFor();
@@ -65,7 +100,7 @@ try {
   await login(third, "other" + email);
   await third.getByText("What would you like to start?").waitFor();
   console.log(
-    "Guest import, two-way sync, cloud reset, re-login, sign-out and isolated accounts passed",
+    "Guest import, two-way sync, session counts, break and resume, cloud reset, re-login, sign-out and isolated accounts passed",
   );
 } finally {
   await b.close();

@@ -9,7 +9,15 @@ import {
   Monitor,
   ArrowUpRight,
 } from "lucide-react";
-import { fmt, range, weekday, add, shift } from "./dates.mjs";
+import {
+  eligible,
+  quantity,
+  fmt,
+  range,
+  weekday,
+  add,
+  shift,
+} from "./dates.mjs";
 import "./features.css";
 export const ink = (h) => h.tint || palette[h.color];
 export const palette = [
@@ -92,6 +100,7 @@ export function Appearance({ options, save }) {
       {[
         ["compact", "Compact habit list"],
         ["hideStreaks", "Hide streaks on Today"],
+        ["quietFinish", "Turn off celebrations"],
       ].map(([key, text]) => (
         <button
           key={key}
@@ -137,8 +146,8 @@ export function Heatmap({ habits, now, visit }) {
   const counts = new Map();
   for (const h of chosen ? [chosen] : habits)
     for (const day of h.log)
-      if (day.startsWith(String(year)))
-        counts.set(day, (counts.get(day) || 0) + 1);
+      if (day.startsWith(String(year)) && eligible(h, day))
+        counts.set(day, (counts.get(day) || 0) + quantity(h, day));
   const max = Math.max(1, ...counts.values());
   const count = (s) => counts.get(s) || 0;
   const label = (s) =>

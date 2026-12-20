@@ -1,0 +1,111 @@
+.habitActions,
+.sessionControls,
+.sessionGoal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sessionControls,
+.sessionGoal {
+  gap: 4px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.sessionControls button,
+.sessionGoal button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.sessionControls button:last-child {
+  background: color-mix(in srgb, var(--ink) 15%, var(--surface));
+  color: var(--ink);
+}
+.sessionControls span {
+  min-width: 22px;
+  text-align: center;
+}
+.sessionControls svg,
+.sessionGoal svg {
+  width: 17px;
+}
+.sessionGoal {
+  margin: 10px 0;
+}
+.sessionGoal input {
+  width: 80px;
+  text-align: center;
+  appearance: textfield;
+}
+.sessionGoal input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.habitInfo {
+  min-width: 0;
+  flex: 1;
+}
+.goalTrack {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  max-width: 175px;
+  min-height: 5px;
+  border-radius: 8px;
+}
+.goalTrack i,
+.goalTrack:has(span) {
+  background: color-mix(in srgb, var(--ink) 15%, var(--surface));
+}
+.goalTrack i {
+  flex: 1;
+  border-radius: 8px;
+  transition: background 0.18s;
+}
+.goalTrack i.filled,
+.goalTrack span {
+  background: var(--ink);
+  border-radius: 8px;
+}
+.breakNotice {
+  width: 100%;
+  justify-content: space-between;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--soft);
+  gap: 10px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 14px;
+}
+.breakNotice svg {
+  flex: none;
+}
+.title,
+.habitActions {
+  flex-wrap: wrap;
+}
+.dayOff {
+  margin: 0 2px;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 580px) {
+  .sessionRow .run {
+    display: none;
+  }
+  .sessionRow {
+    gap: 6px;
+    padding-right: 10px;
+  }
+  .sessionControls button {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 360px) {
+  .sessionRow .badge {
+    display: none;
+  }
+}

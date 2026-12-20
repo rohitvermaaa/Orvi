@@ -30,7 +30,10 @@ try {
   await p.screenshot({ path: "orvi-cards.png" });
   await p.locator(".q1").click();
   assert.equal(await p.locator("article [aria-checked=true]").count(), 3);
-  await p.locator("article .name").last().click();
+  await p
+    .locator("article .name")
+    .filter({ hasText: "Evening skincare" })
+    .click();
   await p.locator(".reminderEdit summary").click();
   await btn("Add reminder");
   await p.getByLabel("Reminder time 1").fill("22:30");
@@ -51,7 +54,10 @@ try {
   await p.waitForSelector(".alertBar");
   assert.match(await p.locator(".alertBar").innerText(), /Evening skincare/);
   await btn("Dismiss");
-  await p.locator("article .name").last().click();
+  await p
+    .locator("article .name")
+    .filter({ hasText: "Evening skincare" })
+    .click();
   assert.equal(await p.locator(".alarm").count(), 2);
   assert.equal(
     await p.getByLabel("Minutes", { exact: true }).inputValue(),

@@ -1,0 +1,226 @@
+.hero:has(.landscape) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--sky-base, #fff0d9);
+}
+.hero .landscape,
+.landscape .scenery,
+.landscape .shore,
+.landscape .glints {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hero .landscape {
+  z-index: -2;
+  overflow: hidden;
+}
+.hero .scenery {
+  background: url("/hills.svg") center/100% 100% no-repeat;
+}
+.hero .noon .scenery {
+  filter: hue-rotate(24deg) saturate(0.83);
+}
+.hero .dusk .scenery {
+  filter: hue-rotate(-22deg) saturate(1.19);
+}
+.hero .midnight .scenery,
+.night .hero .scenery {
+  filter: grayscale(0.32) hue-rotate(190deg) brightness(0.66);
+}
+.night .hero .noon .scenery {
+  filter: hue-rotate(155deg) brightness(0.72);
+}
+.night .hero .dusk .scenery {
+  filter: hue-rotate(235deg) brightness(0.71);
+}
+.hero:has(.landscape):before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #fff0d9 5%,
+    #fff0d9f0 23%,
+    transparent 65%
+  );
+  z-index: -1;
+}
+.night .hero:has(.landscape),
+.hero:has(.midnight) {
+  color: #fff;
+  --sky-base: #1c263b;
+}
+.night .hero:has(.landscape):after {
+  display: none;
+}
+.night .hero:has(.landscape):before,
+.hero:has(.midnight):before {
+  background: linear-gradient(
+    90deg,
+    #1c263b 8%,
+    #1c263bf7 29%,
+    transparent 70%
+  );
+}
+.midnight .shore,
+.night .shore {
+  filter: brightness(0.55) hue-rotate(38deg);
+}
+.glints i {
+  display: none;
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fffada;
+  box-shadow: 0 0 5px #fffada;
+  animation: glimmer 4s ease-in-out infinite alternate;
+}
+.midnight .glints i,
+.night .glints i {
+  display: block;
+}
+@keyframes glimmer {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.93;
+    transform: translateY(-3px);
+  }
+}
+.finishNote {
+  position: fixed;
+  pointer-events: none;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(70px + env(safe-area-inset-top));
+  border-radius: 32px;
+  padding: 14px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+  background: #183e35;
+  box-shadow: 0 10px 34px #142d2630;
+  white-space: nowrap;
+  z-index: 999;
+}
+.finishNote i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 9px;
+  width: 5px;
+  border-radius: 2px;
+  opacity: 0;
+}
+.breaks {
+  margin: 14px 0;
+}
+.breaks summary,
+.breakRow,
+.breakChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 12px;
+  border-radius: 15px;
+  background: var(--soft);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.breaks summary::-webkit-details-marker {
+  display: none;
+}
+.breaks summary svg:first-child {
+  color: var(--highlight, var(--accent));
+}
+.breaks summary svg:last-child {
+  margin-left: auto;
+}
+.breaks details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.breaks form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.breaks label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.breaks input[type="date"],
+.breaks select {
+  max-width: 100%;
+  width: 170px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 9px;
+  border-radius: 10px;
+  margin: 0;
+}
+.breakRow {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  cursor: default;
+}
+.breakRow button {
+  flex-shrink: 0;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.breaks small {
+  display: block;
+  font-weight: 450;
+  color: var(--muted);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.breakChoice {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.breakChoice[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+@media (max-width: 580px) {
+  .hero .scenery {
+    background-size: 145% 88%;
+    background-position: 80% bottom;
+  }
+  .hero:has(.landscape):before {
+    background:
+      linear-gradient(var(--sky-base, #fff0d9) 12%, transparent 48%),
+      linear-gradient(
+        90deg,
+        var(--sky-base, #fff0d9) 20%,
+        color-mix(in srgb, var(--sky-base, #fff0d9) 94%, transparent) 40%,
+        transparent 82%
+      );
+  }
+  .hero .shore {
+    width: 145%;
+    left: -36%;
+    top: 12%;
+    height: 88%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glints i {
+    animation: none;
+  }
+}

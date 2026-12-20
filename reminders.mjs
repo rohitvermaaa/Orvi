@@ -1,6 +1,20 @@
-import { add, due, range, key, weekday } from "./dates.mjs";
+import {
+  add,
+  due,
+  range,
+  key,
+  weekday,
+  weekly,
+  schedule,
+  eligible,
+  quantity,
+  weekInfo,
+  paused,
+} from "./dates.mjs";
 export function outstanding(habits, day) {
-  return habits.filter((h) => !h.log.includes(day) && due(h, day));
+  return habits.filter(
+    (h) => !weekly(schedule(h, day)) && !h.log.includes(day) && due(h, day),
+  );
 }
 export function at(day, alarm) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(alarm?.time)) return NaN;
@@ -14,6 +28,7 @@ export function plan(habits, daily, start, days = 1) {
     const ms = at(day, alarm);
     if (
       !Number.isFinite(ms) ||
+      (habit && paused(habit, key(new Date(ms)))) ||
       key(new Date(ms)) < start ||
       key(new Date(ms)) >= add(start, days)
     )
@@ -25,9 +40,16 @@ export function plan(habits, daily, start, days = 1) {
   }
   for (const day of range(add(start, -1), days + 2)) {
     const todo = outstanding(habits, day);
+    for (const h of habits) {
+      if (!h.reminders?.length || !eligible(h, day)) continue;
+      const r = schedule(h, day);
+      if (r.mode === "times") {
+        const { done, goal } = weekInfo(h, day);
+        if (done >= goal) continue;
+      } else if (h.log.includes(day) || !due(h, day)) continue;
+      for (const alarm of h.reminders) insert(day, alarm, h);
+    }
     if (!todo.length) continue;
-    for (const h of todo)
-      for (const alarm of h.reminders || []) insert(day, alarm, h);
     for (const alarm of daily || [])
       if (!alarm.days || alarm.days.includes(weekday(day))) insert(day, alarm);
   }
@@ -46,14 +68,16 @@ export function plan(habits, daily, start, days = 1) {
     });
 }
 export function metrics(habits, day, runs) {
-  const dueToday = habits.filter((h) => due(h, day) || h.log.includes(day));
+  const dueToday = habits.filter(
+    (h) => !weekly(schedule(h, day)) && eligible(h, day),
+  );
   const left = outstanding(habits, day);
   const best = habits
     .filter((h) => !h.end || h.end > day)
     .map((h) => ({ name: h.name, ...runs.get(h.id) }))
     .sort((a, b) => b.current - a.current)[0];
-  const counts = range(add(day, -6), 7).map(
-    (s) => habits.filter((h) => h.log.includes(s)).length,
+  const counts = range(add(day, -6), 7).map((s) =>
+    habits.reduce((n, h) => n + (eligible(h, s) ? quantity(h, s) : 0), 0),
   );
   return [
     {
