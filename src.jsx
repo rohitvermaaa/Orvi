@@ -722,7 +722,9 @@ function App({ initial, account, remember, profile }) {
             )}
           </div>
         </button>
-        {!options.hideStreaks && day === now && <Run value={runs.get(h.id)} />}
+        {!options.hideStreaks && (day === now || (day < now && checked)) && (
+          <Run value={day === now ? runs.get(h.id) : streak(h, day)} />
+        )}
         {sessions ? (
           <div className="sessionControls">
             <button
