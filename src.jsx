@@ -515,6 +515,7 @@ import { Bell as ReminderBell } from "lucide-react";
 import { Times, Cards, useAlerts, Extras } from "./extras.jsx";
 import { metrics } from "./reminders.mjs";
 import { Session, AccountButton } from "./account.jsx";
+import "./ambient.css";
 function App({ initial, account, remember, profile }) {
   const [local, set] = useState(initial),
     [now, time] = useState(today),

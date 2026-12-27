@@ -1,0 +1,327 @@
+/* Today · warm light, 8px rhythm, DM Sans */
+#root:has(main > .hero) {
+  --gutter: max(32px, (100% - 1080px) / 2);
+  --caption: 12px;
+  --label: 14px;
+  --copy: 16px;
+  --heading: 24px;
+  --display: 72px;
+  --glass: color-mix(in srgb, var(--surface) 73%, transparent);
+  --rim: color-mix(in srgb, var(--surface) 88%, transparent);
+  --lift: 0 8px 32px #683a1610, inset 0 1px 0 #ffffff50;
+  background:
+    radial-gradient(ellipse 56% 520px at 96% 340px, #e698402b, transparent),
+    radial-gradient(ellipse 50% 500px at 0 300px, #ffbd8438, transparent);
+  min-height: 100vh;
+}
+body:not(.night) #root:has(.hero) {
+  color: #30271f;
+  --muted: #70665e;
+}
+#root:has(.hero) header {
+  background: var(--glass);
+  border: none;
+}
+#root:has(.hero) header .shell,
+main.shell:has(> .hero) {
+  max-width: none;
+  padding-inline: var(--gutter);
+}
+#root:has(.hero) header .shell {
+  height: 72px;
+}
+#root:has(.hero) header .primary {
+  height: 40px;
+  border-radius: 24px;
+  padding: 0 16px;
+  font-size: var(--label);
+}
+#root:has(.hero) nav button {
+  border-radius: 24px;
+}
+main.shell:has(> .hero) {
+  padding-top: 0;
+}
+main.shell .hero:has(.landscape) {
+  margin: 0 calc(-1 * max(32px, (100vw - 1080px) / 2)) 0;
+  border-radius: 0;
+  padding: 40px max(32px, (100vw - 1080px) / 2) 96px;
+}
+#root:has(.hero) {
+  overflow-x: clip;
+}
+.hero .landscape .scenery {
+  background-size: cover;
+  background-position: 73% 45%;
+}
+body:not(.night) .landscape:not(.midnight)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 73% 45%,
+    #fff9cf55 5%,
+    #ffec911f 15%,
+    transparent 33%
+  );
+  mix-blend-mode: screen;
+}
+main .hero > div {
+  width: 320px;
+}
+main .hero h1 {
+  font-size: var(--display);
+  line-height: 1;
+  font-weight: 720;
+  letter-spacing: -0.065em;
+  margin: 8px 0 24px;
+}
+main .hero .date {
+  font-size: var(--copy);
+  font-weight: 550;
+}
+main .hero .spread {
+  font-size: var(--copy);
+}
+main .hero .meter {
+  margin-top: 8px;
+}
+main .hero + .appLinks {
+  position: relative;
+  margin: -104px 0 24px;
+  gap: 8px;
+}
+main .hero + .appLinks button,
+main:has(.hero) .layout .panel,
+#root:has(.hero) nav {
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  backdrop-filter: blur(20px) saturate(130%);
+  box-shadow: var(--lift);
+}
+main .hero + .appLinks button {
+  flex: 0 1 auto;
+  padding: 0 16px;
+  border-radius: 24px;
+  min-height: 40px;
+  font-size: var(--label);
+}
+main:has(.hero) .layout {
+  position: relative;
+  margin-top: 24px;
+  gap: 24px;
+}
+main:has(.hero) .strip {
+  padding: 8px;
+  border-radius: 24px;
+}
+main:has(.hero) .strip button:not(:first-child, :last-child) {
+  height: 72px;
+  font-size: 20px;
+}
+main:has(.hero) .strip .selected {
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+main:has(.hero) .title {
+  margin: 24px 0 16px;
+}
+main:has(.hero) h2 {
+  font-size: var(--heading);
+  line-height: 32px;
+  letter-spacing: -0.04em;
+}
+main:has(.hero) .row {
+  margin-bottom: 8px;
+  padding: 0 16px;
+  gap: 16px;
+  border-radius: 20px;
+}
+main:has(.hero) .row .name {
+  gap: 16px;
+  padding: 16px 0;
+  font-size: var(--copy);
+  line-height: 24px;
+}
+main:has(.hero) .row small {
+  font-size: var(--label);
+  line-height: 16px;
+  margin-top: 0;
+}
+main:has(.hero) .badge {
+  width: 48px;
+  height: 48px;
+}
+main:has(.hero) .check {
+  width: 32px;
+  height: 32px;
+}
+main:has(.hero) .run {
+  margin: 0;
+  font-size: var(--label);
+}
+main:has(.hero) .run svg {
+  fill: var(--accent);
+  color: var(--accent);
+}
+main:has(.hero) aside section {
+  padding: 24px;
+  margin-bottom: 16px;
+}
+main:has(.hero) aside h3 {
+  font-size: 20px;
+}
+@media (min-width: 781px) {
+  #root:has(.hero) nav {
+    padding: 4px;
+    gap: 0;
+    border-radius: 32px;
+    background: var(--soft);
+    box-shadow: none;
+  }
+  #root:has(.hero) nav button {
+    font-size: var(--label);
+    padding: 8px 16px;
+  }
+  #root:has(.hero) nav button[aria-pressed="true"] {
+    background: var(--surface);
+    box-shadow: 0 2px 8px #48291012;
+  }
+}
+@media (max-width: 930px) {
+  #root:has(main > .hero) {
+    --gutter: 16px;
+    --display: 56px;
+  }
+  main.shell .hero:has(.landscape) {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  #root:has(.hero) nav button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 780px) {
+  #root:has(main > .hero) {
+    --display: 48px;
+    --heading: 20px;
+  }
+  #root:has(.hero) header .shell {
+    height: 64px;
+  }
+  #root:has(.hero) nav {
+    z-index: 5;
+    border-radius: 24px 24px 0 0;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  }
+  #root:has(.hero) nav button {
+    font-size: var(--caption);
+  }
+  main.shell .hero:has(.landscape) {
+    padding-block: 24px 72px;
+  }
+  main .hero > div {
+    width: 52%;
+    min-width: 168px;
+  }
+  main .hero h1 {
+    margin: 8px 0 16px;
+  }
+  main .hero .date,
+  main .hero .spread {
+    font-size: var(--label);
+  }
+  main .hero + .appLinks {
+    margin: -32px 0 16px;
+  }
+  main .hero + .appLinks button {
+    flex: 1;
+    min-height: 48px;
+    padding: 0 8px;
+    background: color-mix(in srgb, var(--surface) 64%, transparent);
+  }
+  main:has(.hero) .layout {
+    margin-top: 16px;
+  }
+  main:has(.hero) .strip {
+    padding: 8px 0;
+    border-radius: 16px;
+  }
+  main:has(.hero) .strip button:not(:first-child, :last-child) {
+    height: 64px;
+    font-size: var(--copy);
+  }
+  main:has(.hero) .strip small {
+    font-size: var(--caption);
+  }
+  main:has(.hero) .title {
+    margin: 16px 0 8px;
+  }
+  main:has(.hero) .row {
+    gap: 8px;
+    padding: 0 16px 0 8px;
+    border-radius: 16px;
+  }
+  main:has(.hero) .row .name {
+    padding: 12px 0;
+    gap: 8px;
+  }
+  main:has(.hero) .badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  main:has(.hero) .badge svg {
+    width: 22px;
+    height: 22px;
+  }
+  main:has(.hero) .row small,
+  main:has(.hero) .run {
+    font-size: var(--caption);
+  }
+}
+
+@media (max-width: 780px) {
+  main .hero .landscape .scenery {
+    background-position: 78% bottom;
+
+    --scene: clamp(720px, 210vw, 1100px);
+    background-size: var(--scene) calc(var(--scene) / 5);
+    mask-image: linear-gradient(
+      transparent calc(100% - var(--scene) / 5),
+      black calc(100% - var(--scene) / 5 + 32px)
+    );
+  }
+  body:not(.night) main .hero:has(.landscape:not(.midnight))::before {
+    background: linear-gradient(
+      90deg,
+      #fff0d9 4%,
+      #fff0d9e6 32%,
+      transparent 68%
+    );
+  }
+
+  main:has(.hero) .row {
+    min-height: 72px;
+  }
+}
+@media (max-width: 370px) {
+  #root:has(.hero) header .primary {
+    padding: 0 8px;
+  }
+  #root:has(main > .hero) {
+    --display: 40px;
+  }
+  main .hero .date,
+  main .hero .spread {
+    font-size: var(--caption);
+  }
+}
+@media (max-width: 350px) {
+  #root:has(.hero) header .shell {
+    padding-inline: 8px;
+  }
+  #root:has(.hero) header .primary {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
